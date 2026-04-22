@@ -7,70 +7,67 @@ function App() {
   const [summary, setSummary] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const API = 'https://ai-notes-app-bice.vercel.app';
+
   useEffect(() => {
-  const fetchNotes = async () => {
+    const fetchNotes = async () => {
+      try {
+        const res = await fetch(`${API}/api/notes`);
+        const data = await res.json();
+        setNotes(data);
+      } catch (err) {
+        console.error('Fetch notes error:', err);
+      }
+    };
+    fetchNotes();
+  }, []);
+
+  const addNote = async () => {
     try {
-      const res = await fetch('https://ai-notes-app-bice.vercel.api/notes');
-      const data = await res.json();
-      setNotes(data);
+      const res = await fetch(`${API}/api/notes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, content })
+      });
+      const newNote = await res.json();
+      setNotes([...notes, newNote]);
+      setTitle('');
+      setContent('');
     } catch (err) {
-      console.error('Fetch notes error:', err);
+      console.error('Add note error:', err);
     }
   };
 
-  fetchNotes();
-}, []);
-
-  const addNote = async () => {
-  try {
-    const res = await fetch('http://localhost:5000/api/notes', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title, content })
-    });
-
-    const newNote = await res.json();
-    setNotes([...notes, newNote]);
-    setTitle('');
-    setContent('');
-  } catch (err) {
-    console.error('Add note error:', err);
-  }
-  };
-  
   const deleteNote = async (id) => {
-  try {
-    await fetch(`http://localhost:5000/api/notes/${id}`, {
-      method: 'DELETE'
-    });
-    setNotes(notes.filter(note => note._id !== id));
-  } catch (err) {
-    console.error('Delete note error:', err);
-  }
-};
+    try {
+      await fetch(`${API}/api/notes/${id}`, { method: 'DELETE' });
+      setNotes(notes.filter(note => note._id !== id));
+    } catch (err) {
+      console.error('Delete note error:', err);
+    }
+  };
 
   const summarize = async () => {
-  if (!content) return;
-  setLoading(true);
+    if (!content) return;
+    setLoading(true);
+    try {
+      const res = await fetch(`${API}/api/notes/summarize`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content })
+      });
+      const data = await res.json();
+      setSummary(data.summary);
+    } catch (err) {
+      console.error('Summarize error:', err);
+      setSummary('Error while generating summary');
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  try {
-    const res = await fetch('http://localhost:5000/api/notes/summarize', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ content })
-    });
-
-    const data = await res.json();
-    setSummary(data.summary);
-  } catch (err) {
-    console.error('Summarize error:', err);
-    setSummary('Error while generating summary');
-  } finally {
-    setLoading(false);
-  }
-};
-  return(
-     <div style={{ padding: '20px', maxWidth: '600px', margin: 'auto' }}>
+  return (
+    <div style={{ padding: '20px', maxWidth: '600px', margin: 'auto' }}>
       <h1>📝 AI Notes App</h1>
       <input placeholder="Title" value={title}
         onChange={e => setTitle(e.target.value)}
@@ -78,16 +75,12 @@ function App() {
       <textarea placeholder="Write your note..."
         value={content} onChange={e => setContent(e.target.value)}
         style={{ width: '100%', height: '100px', padding: '8px' }} />
-      
       <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
-        <button onClick={addNote} style={{ padding: '10px 20px' }}>
-          Add Note
-        </button>
+        <button onClick={addNote} style={{ padding: '10px 20px' }}>Add Note</button>
         <button onClick={summarize} style={{ padding: '10px 20px', background: '#4CAF50', color: 'white', border: 'none' }}>
           ✨ AI Summary
         </button>
       </div>
-
       {loading && <p>⏳ AI soch rahi hai...</p>}
       {summary && (
         <div style={{ background: '#f0f8ff', padding: '10px', marginTop: '10px', borderRadius: '8px' }}>
@@ -95,7 +88,6 @@ function App() {
           <p>{summary}</p>
         </div>
       )}
-
       <hr />
       {notes.map(note => (
         <div key={note._id} style={{ border: '1px solid #ccc', padding: '10px', marginTop: '10px', borderRadius: '8px' }}>
