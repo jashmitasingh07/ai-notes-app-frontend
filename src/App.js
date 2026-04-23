@@ -7,7 +7,7 @@ function App() {
   const [summary, setSummary] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const API = 'https://ai-notes-app-bice.vercel.app';
+  const API = 'https://ai-notes-app-1-yu5a.onrender.com';
 
   useEffect(() => {
     const fetchNotes = async () => {
